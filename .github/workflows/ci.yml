@@ -10,6 +10,7 @@ on:
 jobs:
   verify-and-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout repository
@@ -37,7 +38,7 @@ jobs:
           gradle-version: '4.9'
 
       - name: Build Forge 1.8.9 Mod JAR
-        run: gradle setupCiWorkspace build --no-daemon
+        run: gradle setupCiWorkspace build --no-daemon --stacktrace
 
       - name: Upload built JAR artifact
         if: always()
