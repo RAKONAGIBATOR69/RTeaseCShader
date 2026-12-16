@@ -1,11 +1,43 @@
-<div align="center">
+# RTeaseCShader (Minecraft 1.8.9 Forge)
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Лёгкий, атмосферный и оптимизированный графический шейдер-мод для **Minecraft 1.8.9 (Forge)**, разработанный специально для слабых ПК и встроенных видеокарт (OpenGL 2.1+ / GLSL 1.20+).
 
-  <h1>Built with AI Studio</h2>
+## Особенности
+- **Профили производительности:** `ULTRA_LOW`, `LOW` (по умолчанию), `BALANCED` и `CUSTOM`.
+- **Небо и облака (`SkyCloudRenderer`):** плавные рассветы/закаты/ночь, звёзды, свечение солнца/луны и 1–3 слоя дешёвых облаков через официальный `IRenderHandler`.
+- **Освещение и лучи (`LightingEngine`):** направленный свет по времени суток и 6-шаговые экранные солнечные/лунные лучи.
+- **Вода (`WaterRenderer`):** рябь и карта нормалей `water_normal_tile.png`, прозрачность, Френель-отражение неба и атмосферный подводный туман.
+- **Листва и ветер (`FoliageWindController`):** покачивание только верхних вершин с сохранением `alpha cutout`.
+- **Тени (`ShadowMapPass`):** low-res ортогональная shadow map (`512px` / `1024px`) с аналитическим fallback.
+- **Частицы и постобработка:** единый батч `AtmosphereParticleRenderer` с жёстким лимитом и опциональный `PostProcessPass` (bloom выключен по умолчанию).
+- **Надёжность:** `CompatibilityProbe`, `SafeModeController`, `GlStateGuard`, восстановление состояния GL и меню настроек в `Настройки графики -> RTeaseCShader...`.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Требования
+- Minecraft `1.8.9` + Forge `11.15.1.2318`
+- Java `8` (JDK 8 для сборки)
+- OpenGL `2.1+` / GLSL `1.20+` (для FBO-эффектов и постобработки — OpenGL `3.0` или `ARB_framebuffer_object`)
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Генерация текстур (уже выполнена в репозитории)
+```bash
+python3 tools/generate_assets.py
+```
 
-</div>
+## Сборка JAR и локальный запуск
+```bash
+./gradlew setupDecompWorkspace
+./gradlew build
+./gradlew runClient
+```
+Собранный мод будет находиться в `build/libs/RTeaseCShader-1.8.9-1.0.0.jar`.
+
+## План тестирования (чек-лист для локальной проверки на ПК)
+1. Чистый запуск Minecraft 1.8.9 Forge без мода (базовый замер FPS и frame time).
+2. Запуск с `RTeaseCShader-1.8.9-1.0.0.jar` в `mods/`.
+3. Проверка принудительного Safe Mode и симуляции отсутствия/ошибки GLSL.
+4. Перезагрузка ресурс-паков (`F3 + T`) — проверка отсутствия утечек и перекомпиляции шейдеров.
+5. Изменение размера окна — проверка пересоздания FBO в `FramebufferPool`.
+6. Вход/выход из мира и смена измерения (Overworld / Nether / End).
+7. Проверка времени суток (рассвет, полдень, закат, ночь) и погоды (дождь, снег).
+8. Проверка воды и подводной камеры (`FogColors` / `FogDensity`).
+9. Проверка густой листвы и лимита частиц (`particlesLimit`).
+10. Переключение профилей `ULTRA_LOW`, `LOW`, `BALANCED` и кнопки «Сброс» в `GuiShaderSettings`.

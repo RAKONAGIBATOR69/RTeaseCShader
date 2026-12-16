@@ -1,0 +1,48 @@
+name: RTeaseCShader CI (Minecraft 1.8.9 Forge)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run static integrity checks & asset verification
+        run: |
+          python3 tools/generate_assets.py
+          python3 tools/verify_project.py
+
+      - name: Set up JDK 8 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '8'
+
+      - name: Set up Gradle 4.9 (ForgeGradle 2.1 compatible)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '4.9'
+
+      - name: Build Forge 1.8.9 Mod JAR
+        run: gradle setupCiWorkspace build --no-daemon
+
+      - name: Upload built JAR artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: RTeaseCShader-1.8.9-jar
+          path: build/libs/*.jar
+          if-no-files-found: warn

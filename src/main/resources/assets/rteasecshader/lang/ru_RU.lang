@@ -1,0 +1,8 @@
+rteasecshader.title=Настройки RTeaseCShader
+rteasecshader.profile.ultra_low=Ultra Low (Минимум)
+rteasecshader.profile.low=Low (Слабые ПК)
+rteasecshader.profile.balanced=Balanced (Баланс)
+rteasecshader.profile.custom=Свой профиль
+rteasecshader.warning.safe_mode=Включён безопасный режим: используется ванильный рендер.
+rteasecshader.warning.optifine=Обнаружен OptiFine: включён режим совместимости RTeaseCShader.
+rteasecshader.warning.unsupported_gl=Видеокарта не поддерживает минимальный OpenGL 2.1 / GLSL.

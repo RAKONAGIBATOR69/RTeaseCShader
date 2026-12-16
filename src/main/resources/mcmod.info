@@ -1,0 +1,16 @@
+[
+  {
+    "modid": "rteasecshader",
+    "name": "RTeaseCShader",
+    "description": "Lightweight, atmospheric, low-end GPU friendly shader mod for Minecraft 1.8.9 Forge.",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "url": "",
+    "updateUrl": "",
+    "authorList": ["RTeaseCShader Team"],
+    "credits": "Built natively for Minecraft 1.8.9 Forge / LWJGL 2.",
+    "logoFile": "",
+    "screenshots": [],
+    "dependencies": []
+  }
+]

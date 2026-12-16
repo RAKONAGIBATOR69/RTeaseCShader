@@ -1,0 +1,8 @@
+rteasecshader.title=RTeaseCShader Settings
+rteasecshader.profile.ultra_low=Ultra Low
+rteasecshader.profile.low=Low
+rteasecshader.profile.balanced=Balanced
+rteasecshader.profile.custom=Custom
+rteasecshader.warning.safe_mode=Safe Mode active: rendering reverted to vanilla pipeline.
+rteasecshader.warning.optifine=OptiFine shaders detected: RTeaseCShader compatibility fallback active.
+rteasecshader.warning.unsupported_gl=OpenGL 2.1 / GLSL not supported on this GPU.

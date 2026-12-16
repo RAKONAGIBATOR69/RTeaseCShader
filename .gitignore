@@ -1,0 +1,36 @@
+# Gradle & ForgeGradle
+.gradle/
+build/
+out/
+run/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDEs
+.idea/
+*.iml
+*.ipr
+*.iws
+eclipse/
+.settings/
+.classpath
+.project
+.vscode/
+
+# Minecraft runtime artifacts
+logs/
+crash-reports/
+saves/
+mods/
+config/
+options.txt
+
+# OS & temporary files
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+__pycache__/
+*.pyc
+
+# AI Studio local manifest
+metadata.json
