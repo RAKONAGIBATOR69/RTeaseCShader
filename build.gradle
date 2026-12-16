@@ -1,10 +1,14 @@
 buildscript {
     repositories {
-        mavenCentral()
+        maven {
+            name = "googleMavenCentral"
+            url = "https://maven-central.storage-download.googleapis.com/maven2/"
+        }
         maven {
             name = "forge"
             url = "https://maven.minecraftforge.net/"
         }
+        mavenCentral()
     }
     dependencies {
         classpath 'net.minecraftforge.gradle:ForgeGradle:2.1-SNAPSHOT'
@@ -14,11 +18,15 @@ buildscript {
 apply plugin: 'net.minecraftforge.gradle.forge'
 
 repositories {
-    mavenCentral()
+    maven {
+        name = "googleMavenCentral"
+        url = "https://maven-central.storage-download.googleapis.com/maven2/"
+    }
     maven {
         name = "forge"
         url = "https://maven.minecraftforge.net/"
     }
+    mavenCentral()
 }
 
 // ForgeGradle 2.1 internally injects dead jcenter.bintray.com and legacy http://files.minecraftforge.net

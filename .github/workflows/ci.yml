@@ -40,12 +40,12 @@ jobs:
       - name: Setup Forge 1.8.9 CI Workspace
         env:
           GRADLE_OPTS: -Xmx3g -Djava.awt.headless=true
-        run: gradle setupCiWorkspace --no-daemon --console=plain --stacktrace
+        run: gradle setupCiWorkspace --no-daemon --max-workers=2 --console=plain --stacktrace
 
       - name: Build Forge 1.8.9 Mod JAR
         env:
           GRADLE_OPTS: -Xmx3g -Djava.awt.headless=true
-        run: gradle build --no-daemon --console=plain --stacktrace
+        run: gradle build --no-daemon --max-workers=2 --console=plain --stacktrace
 
       - name: Upload built JAR artifact
         if: always()
