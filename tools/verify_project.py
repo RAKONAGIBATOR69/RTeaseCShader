@@ -43,6 +43,17 @@ def check_java_files():
                 errors.append(f"Package mismatch in {fn}: expected {rel_dir}, got {m.group(1)}")
             if "TODO" in text or "FIXME" in text:
                 errors.append(f"Found TODO/FIXME marker in {full}")
+    required_java = [
+        "com/rteasecshader/mod/RTeaseCShaderMod.java",
+        "com/rteasecshader/mod/config/ShaderConfig.java",
+        "com/rteasecshader/mod/config/ShaderProfile.java",
+        "com/rteasecshader/mod/config/DynamicQualityGovernor.java",
+    ]
+    for rel in required_java:
+        if not os.path.isfile(os.path.join(JAVA_ROOT, rel)):
+            errors.append(f"Missing required Java file: src/main/java/{rel}")
+    if count < 31:
+        errors.append(f"Expected 31 Java files, found {count}")
     return count, errors
 
 

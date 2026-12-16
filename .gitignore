@@ -1,8 +1,8 @@
 # Gradle & ForgeGradle
-/.gradle/
-/build/
-/out/
-/run/
+.gradle/
+build/
+out/
+run/
 !gradle/wrapper/gradle-wrapper.jar
 
 # IDEs
@@ -10,19 +10,11 @@
 *.iml
 *.ipr
 *.iws
-/eclipse/
+eclipse/
 .settings/
 .classpath
 .project
 .vscode/
-
-# Minecraft runtime artifacts
-/logs/
-/crash-reports/
-/saves/
-/mods/
-/config/
-/options.txt
 
 # OS & temporary files
 .DS_Store
