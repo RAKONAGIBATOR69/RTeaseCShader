@@ -18,6 +18,7 @@ public final class UniformCache {
     private final int programId;
     private final boolean useCoreGl20;
     private final Map<String, Integer> locations = new HashMap<String, Integer>(32);
+    private final FloatBuffer matrixBuffer3x3 = BufferUtils.createFloatBuffer(9);
     private final FloatBuffer matrixBuffer4x4 = BufferUtils.createFloatBuffer(16);
 
     public UniformCache(int programId) {
@@ -84,6 +85,20 @@ public final class UniformCache {
             GL20.glUniform4f(loc, x, y, z, w);
         } else {
             ARBShaderObjects.glUniform4fARB(loc, x, y, z, w);
+        }
+    }
+
+    public void setMatrix3(String name, float[] mat3ColumnMajor) {
+        if (mat3ColumnMajor == null || mat3ColumnMajor.length < 9) return;
+        int loc = getLocation(name);
+        if (loc < 0) return;
+        matrixBuffer3x3.clear();
+        matrixBuffer3x3.put(mat3ColumnMajor, 0, 9);
+        matrixBuffer3x3.flip();
+        if (useCoreGl20) {
+            GL20.glUniformMatrix3(loc, false, matrixBuffer3x3);
+        } else {
+            ARBShaderObjects.glUniformMatrix3ARB(loc, false, matrixBuffer3x3);
         }
     }
 

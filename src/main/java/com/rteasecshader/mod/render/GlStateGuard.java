@@ -47,6 +47,7 @@ public final class GlStateGuard {
             if (OpenGlHelper.areShadersSupported()) {
                 OpenGlHelper.glUseProgram(savedBoundProgram);
             }
+            GlStateManager.setActiveTexture(savedActiveTextureUnit);
             OpenGlHelper.setActiveTexture(savedActiveTextureUnit);
 
             GlStateManager.depthMask(savedDepthMask);

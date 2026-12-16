@@ -21,6 +21,8 @@ public class ShaderConfig {
     private static final String CAT_PARTICLES = "particles";
     private static final String CAT_POST = "post_processing";
 
+    private static final int CONFIG_SCHEMA_VERSION = 2;
+
     private static Configuration configuration;
 
     // General & Profile
@@ -31,10 +33,10 @@ public class ShaderConfig {
     public static int dynamicQualityMinFps = 30;
 
     // Lighting & Light Shafts
-    public static float lightingIntensity = 1.0f;
+    public static float lightingIntensity = 1.08f;
     public static int lightingQuality = 1; // 0 = minimal, 1 = standard, 2 = smooth
     public static boolean lightShaftsEnabled = true;
-    public static float lightShaftsIntensity = 0.48f;
+    public static float lightShaftsIntensity = 0.80f;
 
     // Shadows
     public static boolean shadowsEnabled = true;
@@ -45,20 +47,20 @@ public class ShaderConfig {
     public static float shadowIntensity = 0.45f;
 
     // Water
-    public static int waterQuality = 1; // 0 = simple waves, 1 = normal+tint, 2 = reflection
-    public static float waterTransparency = 0.78f;
-    public static float waterAnimationSpeed = 1.0f;
-    public static boolean waterSkyReflection = false;
+    public static int waterQuality = 2; // 0 = simple waves, 1 = normal+tint, 2 = reflection
+    public static float waterTransparency = 0.80f;
+    public static float waterAnimationSpeed = 1.05f;
+    public static boolean waterSkyReflection = true;
 
     // Foliage & Wind
     public static boolean foliageWindEnabled = true;
-    public static float windStrength = 0.65f;
-    public static float windSpeed = 1.0f;
+    public static float windStrength = 0.90f;
+    public static float windSpeed = 1.05f;
 
     // Sky & Clouds
     public static int cloudsQuality = 1; // 0 = 1 layer, 1 = 2 layers, 2 = 3 layers
-    public static float cloudsDensity = 0.55f;
-    public static float cloudsSpeed = 0.9f;
+    public static float cloudsDensity = 0.60f;
+    public static float cloudsSpeed = 0.95f;
     public static float cloudsHeight = 148.0f;
 
     // Particles
@@ -81,6 +83,12 @@ public class ShaderConfig {
         try {
             configuration.load();
 
+            boolean hasPreV2Config = configuration.hasKey(CAT_LIGHTING, "lightShaftsIntensity")
+                    && !configuration.hasKey(CAT_GENERAL, "configSchemaVersion");
+            int schemaVersion = configuration.getInt("configSchemaVersion", CAT_GENERAL,
+                    hasPreV2Config ? 1 : CONFIG_SCHEMA_VERSION, 1, 100,
+                    "Internal configuration schema version.");
+
             modEnabled = configuration.getBoolean("modEnabled", CAT_GENERAL, true,
                     "Master switch for RTeaseCShader rendering.");
             forceSafeMode = configuration.getBoolean("forceSafeMode", CAT_GENERAL, false,
@@ -93,13 +101,20 @@ public class ShaderConfig {
             dynamicQualityMinFps = clampInt(configuration.getInt("dynamicQualityMinFps", CAT_GENERAL, 30, 15, 60,
                     "Target minimum FPS before dynamic quality scales down."), 15, 60);
 
-            lightingIntensity = clampFloat(configuration.getFloat("lightingIntensity", CAT_LIGHTING, 1.0f, 0.3f, 1.5f,
+            if (schemaVersion < CONFIG_SCHEMA_VERSION) {
+                ShaderProfile target = (activeProfile == ShaderProfile.CUSTOM) ? ShaderProfile.LOW : activeProfile;
+                configuration.get(CAT_GENERAL, "configSchemaVersion", CONFIG_SCHEMA_VERSION).set(CONFIG_SCHEMA_VERSION);
+                applyProfile(target);
+                return;
+            }
+
+            lightingIntensity = clampFloat(configuration.getFloat("lightingIntensity", CAT_LIGHTING, 1.08f, 0.3f, 1.5f,
                     "Directional sun and moon light multiplier."), 0.3f, 1.5f);
             lightingQuality = clampInt(configuration.getInt("lightingQuality", CAT_LIGHTING, 1, 0, 2,
                     "Lighting quality (0=minimal, 1=standard, 2=smooth)."), 0, 2);
             lightShaftsEnabled = configuration.getBoolean("lightShaftsEnabled", CAT_LIGHTING, true,
                     "Enables lightweight sun/moon shafts through foliage.");
-            lightShaftsIntensity = clampFloat(configuration.getFloat("lightShaftsIntensity", CAT_LIGHTING, 0.48f, 0.0f, 1.0f,
+            lightShaftsIntensity = clampFloat(configuration.getFloat("lightShaftsIntensity", CAT_LIGHTING, 0.80f, 0.0f, 1.0f,
                     "Intensity of sun and moon light shafts."), 0.0f, 1.0f);
 
             shadowsEnabled = configuration.getBoolean("shadowsEnabled", CAT_SHADOWS, true,
@@ -115,27 +130,27 @@ public class ShaderConfig {
             shadowIntensity = clampFloat(configuration.getFloat("shadowIntensity", CAT_SHADOWS, 0.45f, 0.1f, 0.85f,
                     "Shadow darkness factor."), 0.1f, 0.85f);
 
-            waterQuality = clampInt(configuration.getInt("waterQuality", CAT_WATER, 1, 0, 2,
+            waterQuality = clampInt(configuration.getInt("waterQuality", CAT_WATER, 2, 0, 2,
                     "Water shader tier (0=fast waves, 1=depth tint, 2=sky fresnel reflection)."), 0, 2);
-            waterTransparency = clampFloat(configuration.getFloat("waterTransparency", CAT_WATER, 0.78f, 0.25f, 0.95f,
+            waterTransparency = clampFloat(configuration.getFloat("waterTransparency", CAT_WATER, 0.80f, 0.25f, 0.95f,
                     "Base water surface opacity."), 0.25f, 0.95f);
-            waterAnimationSpeed = clampFloat(configuration.getFloat("waterAnimationSpeed", CAT_WATER, 1.0f, 0.0f, 2.0f,
+            waterAnimationSpeed = clampFloat(configuration.getFloat("waterAnimationSpeed", CAT_WATER, 1.05f, 0.0f, 2.0f,
                     "Water ripple animation speed."), 0.0f, 2.0f);
-            waterSkyReflection = configuration.getBoolean("waterSkyReflection", CAT_WATER, false,
-                    "Enables simplified sky reflection on water (off on Ultra Low/Low).");
+            waterSkyReflection = configuration.getBoolean("waterSkyReflection", CAT_WATER, true,
+                    "Enables simplified sky reflection on water.");
 
             foliageWindEnabled = configuration.getBoolean("foliageWindEnabled", CAT_FOLIAGE, true,
                     "Enables gentle vertex sway for leaves and tall grass.");
-            windStrength = clampFloat(configuration.getFloat("windStrength", CAT_FOLIAGE, 0.65f, 0.0f, 1.5f,
+            windStrength = clampFloat(configuration.getFloat("windStrength", CAT_FOLIAGE, 0.90f, 0.0f, 1.5f,
                     "Foliage wind displacement amplitude."), 0.0f, 1.5f);
-            windSpeed = clampFloat(configuration.getFloat("windSpeed", CAT_FOLIAGE, 1.0f, 0.2f, 2.0f,
+            windSpeed = clampFloat(configuration.getFloat("windSpeed", CAT_FOLIAGE, 1.05f, 0.2f, 2.0f,
                     "Foliage wind oscillation speed."), 0.2f, 2.0f);
 
             cloudsQuality = clampInt(configuration.getInt("cloudsQuality", CAT_CLOUDS, 1, 0, 2,
                     "Cloud layer complexity (0=1 layer, 1=2 layers, 2=3 volumetric-style layers)."), 0, 2);
-            cloudsDensity = clampFloat(configuration.getFloat("cloudsDensity", CAT_CLOUDS, 0.55f, 0.1f, 1.0f,
+            cloudsDensity = clampFloat(configuration.getFloat("cloudsDensity", CAT_CLOUDS, 0.60f, 0.1f, 1.0f,
                     "Cloud coverage density."), 0.1f, 1.0f);
-            cloudsSpeed = clampFloat(configuration.getFloat("cloudsSpeed", CAT_CLOUDS, 0.9f, 0.0f, 2.0f,
+            cloudsSpeed = clampFloat(configuration.getFloat("cloudsSpeed", CAT_CLOUDS, 0.95f, 0.0f, 2.0f,
                     "Cloud drift speed."), 0.0f, 2.0f);
             cloudsHeight = clampFloat(configuration.getFloat("cloudsHeight", CAT_CLOUDS, 148.0f, 110.0f, 220.0f,
                     "Cloud layer world Y altitude."), 110.0f, 220.0f);
@@ -214,26 +229,26 @@ public class ShaderConfig {
             bloomEnabled = false; // Optional, remains off until explicitly enabled
         } else {
             // LOW (default safe performance baseline)
-            lightingIntensity = 1.0f;
+            lightingIntensity = 1.08f;
             lightingQuality = 1;
             lightShaftsEnabled = true;
-            lightShaftsIntensity = 0.48f;
+            lightShaftsIntensity = 0.80f;
             shadowsEnabled = true;
             shadowQuality = 1;
             shadowResolution = 512;
             shadowDistance = 36;
             shadowSoftness = 0.60f;
             shadowIntensity = 0.45f;
-            waterQuality = 1;
-            waterTransparency = 0.78f;
-            waterAnimationSpeed = 1.0f;
-            waterSkyReflection = false;
+            waterQuality = 2;
+            waterTransparency = 0.80f;
+            waterAnimationSpeed = 1.05f;
+            waterSkyReflection = true;
             foliageWindEnabled = true;
-            windStrength = 0.65f;
-            windSpeed = 1.0f;
+            windStrength = 0.90f;
+            windSpeed = 1.05f;
             cloudsQuality = 1;
-            cloudsDensity = 0.55f;
-            cloudsSpeed = 0.90f;
+            cloudsDensity = 0.60f;
+            cloudsSpeed = 0.95f;
             particlesQuality = 1;
             particlesLimit = 180;
             colorGradingEnabled = true;
@@ -255,16 +270,17 @@ public class ShaderConfig {
         if (configuration == null) {
             return;
         }
+        configuration.get(CAT_GENERAL, "configSchemaVersion", CONFIG_SCHEMA_VERSION).set(CONFIG_SCHEMA_VERSION);
         configuration.get(CAT_GENERAL, "modEnabled", true).set(modEnabled);
         configuration.get(CAT_GENERAL, "forceSafeMode", false).set(forceSafeMode);
         configuration.get(CAT_GENERAL, "activeProfile", ShaderProfile.LOW.getKey()).set(activeProfile.getKey());
         configuration.get(CAT_GENERAL, "dynamicQualityEnabled", false).set(dynamicQualityEnabled);
         configuration.get(CAT_GENERAL, "dynamicQualityMinFps", 30).set(dynamicQualityMinFps);
 
-        configuration.get(CAT_LIGHTING, "lightingIntensity", 1.0).set(lightingIntensity);
+        configuration.get(CAT_LIGHTING, "lightingIntensity", 1.08).set(lightingIntensity);
         configuration.get(CAT_LIGHTING, "lightingQuality", 1).set(lightingQuality);
         configuration.get(CAT_LIGHTING, "lightShaftsEnabled", true).set(lightShaftsEnabled);
-        configuration.get(CAT_LIGHTING, "lightShaftsIntensity", 0.48).set(lightShaftsIntensity);
+        configuration.get(CAT_LIGHTING, "lightShaftsIntensity", 0.80).set(lightShaftsIntensity);
 
         configuration.get(CAT_SHADOWS, "shadowsEnabled", true).set(shadowsEnabled);
         configuration.get(CAT_SHADOWS, "shadowQuality", 1).set(shadowQuality);
@@ -273,18 +289,18 @@ public class ShaderConfig {
         configuration.get(CAT_SHADOWS, "shadowSoftness", 0.6).set(shadowSoftness);
         configuration.get(CAT_SHADOWS, "shadowIntensity", 0.45).set(shadowIntensity);
 
-        configuration.get(CAT_WATER, "waterQuality", 1).set(waterQuality);
-        configuration.get(CAT_WATER, "waterTransparency", 0.78).set(waterTransparency);
-        configuration.get(CAT_WATER, "waterAnimationSpeed", 1.0).set(waterAnimationSpeed);
-        configuration.get(CAT_WATER, "waterSkyReflection", false).set(waterSkyReflection);
+        configuration.get(CAT_WATER, "waterQuality", 2).set(waterQuality);
+        configuration.get(CAT_WATER, "waterTransparency", 0.80).set(waterTransparency);
+        configuration.get(CAT_WATER, "waterAnimationSpeed", 1.05).set(waterAnimationSpeed);
+        configuration.get(CAT_WATER, "waterSkyReflection", true).set(waterSkyReflection);
 
         configuration.get(CAT_FOLIAGE, "foliageWindEnabled", true).set(foliageWindEnabled);
-        configuration.get(CAT_FOLIAGE, "windStrength", 0.65).set(windStrength);
-        configuration.get(CAT_FOLIAGE, "windSpeed", 1.0).set(windSpeed);
+        configuration.get(CAT_FOLIAGE, "windStrength", 0.90).set(windStrength);
+        configuration.get(CAT_FOLIAGE, "windSpeed", 1.05).set(windSpeed);
 
         configuration.get(CAT_CLOUDS, "cloudsQuality", 1).set(cloudsQuality);
-        configuration.get(CAT_CLOUDS, "cloudsDensity", 0.55).set(cloudsDensity);
-        configuration.get(CAT_CLOUDS, "cloudsSpeed", 0.9).set(cloudsSpeed);
+        configuration.get(CAT_CLOUDS, "cloudsDensity", 0.60).set(cloudsDensity);
+        configuration.get(CAT_CLOUDS, "cloudsSpeed", 0.95).set(cloudsSpeed);
         configuration.get(CAT_CLOUDS, "cloudsHeight", 148.0).set(cloudsHeight);
 
         configuration.get(CAT_PARTICLES, "particlesQuality", 1).set(particlesQuality);

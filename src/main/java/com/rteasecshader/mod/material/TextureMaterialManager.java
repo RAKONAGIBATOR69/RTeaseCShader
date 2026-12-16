@@ -49,14 +49,14 @@ public final class TextureMaterialManager {
         if (tm == null || location == null) {
             return;
         }
-        OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit + textureUnitOffset);
+        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit + textureUnitOffset);
         if (textureUnitOffset != 0 || !location.equals(lastBoundTexture)) {
             bindWithLinearFilter(tm, location, repeat);
             if (textureUnitOffset == 0) {
                 lastBoundTexture = location;
             }
         }
-        OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit);
+        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
     }
 
     public void resetCache() {

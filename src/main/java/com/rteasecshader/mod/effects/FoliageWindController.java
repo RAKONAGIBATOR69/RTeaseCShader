@@ -18,7 +18,7 @@ public final class FoliageWindController {
         this.lightingEngine = lightingEngine;
     }
 
-    public ShaderProgram bindFoliageProgram(float elapsedSeconds) {
+    public ShaderProgram bindFoliageProgram(float elapsedSeconds, float foliageLayer) {
         if (!ShaderConfig.modEnabled || SafeModeController.isSafeModeActive()) {
             return null;
         }
@@ -27,11 +27,17 @@ public final class FoliageWindController {
             return null;
         }
         program.bind();
+        program.uniforms().setInt("uTexture", 0);
+        program.uniforms().setInt("uLightmap", 1);
         program.uniforms().setFloat("uTime", elapsedSeconds);
         program.uniforms().setFloat("uWindStrength", ShaderConfig.foliageWindEnabled ? ShaderConfig.windStrength : 0.0f);
         program.uniforms().setFloat("uWindSpeed", ShaderConfig.windSpeed);
-        program.uniforms().setVec3("uSunDirView", lightingEngine.getSunX(), lightingEngine.getSunY(), lightingEngine.getSunZ());
+        program.uniforms().setFloat("uFoliageLayer", foliageLayer);
+        program.uniforms().setMatrix3("uViewToWorld", lightingEngine.getViewToWorld3x3());
+        program.uniforms().setVec3("uCameraPos", lightingEngine.getCamModX(), lightingEngine.getCamPosY(), lightingEngine.getCamModZ());
+        program.uniforms().setVec3("uSunDirView", lightingEngine.getViewSunX(), lightingEngine.getViewSunY(), lightingEngine.getViewSunZ());
         program.uniforms().setVec3("uSunColor", lightingEngine.getSunR(), lightingEngine.getSunG(), lightingEngine.getSunB());
+        program.uniforms().setVec3("uAmbientColor", lightingEngine.getAmbientR(), lightingEngine.getAmbientG(), lightingEngine.getAmbientB());
         program.uniforms().setFloat("uLightIntensity", ShaderConfig.lightingIntensity);
         return program;
     }

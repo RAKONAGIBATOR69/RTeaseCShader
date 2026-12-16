@@ -40,8 +40,12 @@ public final class WaterRenderer {
             textureMaterialManager.bindOnUnit(2, TextureMaterialManager.WATER_NORMAL_TILE, true);
         }
         program.bind();
+        program.uniforms().setInt("uTexture", 0);
+        program.uniforms().setInt("uLightmap", 1);
         program.uniforms().setInt("uWaterNormalTex", 2);
-        program.uniforms().setVec3("uSunDirView", lightingEngine.getSunX(), lightingEngine.getSunY(), lightingEngine.getSunZ());
+        program.uniforms().setMatrix3("uViewToWorld", lightingEngine.getViewToWorld3x3());
+        program.uniforms().setVec3("uCameraPos", lightingEngine.getCamModX(), lightingEngine.getCamPosY(), lightingEngine.getCamModZ());
+        program.uniforms().setVec3("uSunDirView", lightingEngine.getViewSunX(), lightingEngine.getViewSunY(), lightingEngine.getViewSunZ());
         program.uniforms().setVec3("uSunColor", lightingEngine.getSunR(), lightingEngine.getSunG(), lightingEngine.getSunB());
         program.uniforms().setVec3("uHorizonColor", lightingEngine.getHorizonR(), lightingEngine.getHorizonG(), lightingEngine.getHorizonB());
         program.uniforms().setFloat("uTime", elapsedSeconds);

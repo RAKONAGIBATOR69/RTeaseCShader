@@ -2,9 +2,8 @@
 
 varying vec2 vTexCoord;
 varying vec2 vLightmapCoord;
-varying vec3 vNormal;
+varying vec3 vViewPos;
 varying vec4 vColor;
-varying vec3 vWorldPos;
 
 uniform sampler2D uTexture;
 uniform sampler2D uLightmap;
@@ -20,11 +19,14 @@ void main() {
         discard;
     }
 
-    vec3 lm = texture2D(uLightmap, vLightmapCoord).rgb;
-    vec3 N = normalize(vNormal);
+    vec3 lm = texture2D(uLightmap, clamp(vLightmapCoord, vec2(0.02), vec2(0.98))).rgb;
+    vec3 rawN = cross(dFdx(vViewPos), dFdy(vViewPos));
+    vec3 N = (dot(rawN, rawN) > 1.0e-8) ? normalize(rawN) : vec3(0.0, 1.0, 0.0);
     float ndotl = max(dot(N, normalize(uSunDirView)), 0.0);
 
-    vec3 direct = uSunColor * ndotl * uLightIntensity * (1.0 - uRainStrength * 0.52);
-    vec3 lit = tex.rgb * (lm * 0.72 + uAmbientColor * 0.35 + direct * 0.45);
+    // Preserve underground shadow contrast via sky-exposed lightmap weighting
+    float skyExposure = saturate(max(lm.b, lm.g) * 1.15 - 0.15);
+    vec3 direct = uSunColor * ndotl * skyExposure * uLightIntensity * (1.0 - uRainStrength * 0.55);
+    vec3 lit = tex.rgb * lm * (0.88 + uAmbientColor * 0.25) + tex.rgb * direct * 0.42;
     gl_FragColor = vec4(saturate3(lit), tex.a);
 }

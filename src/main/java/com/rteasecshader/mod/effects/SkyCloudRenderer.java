@@ -41,6 +41,10 @@ public final class SkyCloudRenderer extends IRenderHandler {
         if (!ShaderConfig.modEnabled || SafeModeController.isSafeModeActive() || world == null || mc.thePlayer == null) {
             return;
         }
+        // Vanilla blocky cloud pass is replaced cleanly by the animated multi-layer clouds inside the sky dome pass
+        if (cloudPassOnly) {
+            return;
+        }
 
         ShaderProgram program = shaderManager.getProgram("sky_clouds");
         if (program == null) {
@@ -56,16 +60,9 @@ public final class SkyCloudRenderer extends IRenderHandler {
             GlStateManager.disableTexture2D();
             GlStateManager.disableFog();
             GlStateManager.depthMask(false);
-
-            if (cloudPassOnly) {
-                GlStateManager.enableBlend();
-                GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-                GlStateManager.disableCull();
-            } else {
-                GlStateManager.disableBlend();
-                GlStateManager.disableDepth();
-                GlStateManager.disableCull();
-            }
+            GlStateManager.disableBlend();
+            GlStateManager.disableDepth();
+            GlStateManager.disableCull();
 
             program.bind();
             program.uniforms().setVec3("uSunDir", lightingEngine.getSunX(), lightingEngine.getSunY(), lightingEngine.getSunZ());
@@ -77,13 +74,9 @@ public final class SkyCloudRenderer extends IRenderHandler {
             program.uniforms().setFloat("uNightFactor", lightingEngine.getNightFactor());
             program.uniforms().setFloat("uCloudDensity", ShaderConfig.cloudsDensity);
             program.uniforms().setFloat("uCloudSpeed", ShaderConfig.cloudsSpeed);
-            program.uniforms().setFloat("uCloudMode", cloudPassOnly ? 1.0f : 0.0f);
+            program.uniforms().setFloat("uCloudMode", 0.0f);
 
-            if (cloudPassOnly) {
-                drawCloudPlane(ShaderConfig.cloudsHeight - (float) mc.thePlayer.posY);
-            } else {
-                drawSkyBox(96.0);
-            }
+            drawSkyBox(8.0);
 
             program.unbind();
         } finally {
@@ -127,18 +120,6 @@ public final class SkyCloudRenderer extends IRenderHandler {
         wr.pos(-r, r, r).endVertex();
         wr.pos(-r, r, -r).endVertex();
 
-        tessellator.draw();
-    }
-
-    private static void drawCloudPlane(double relativeY) {
-        double extent = 220.0;
-        Tessellator tessellator = Tessellator.getInstance();
-        WorldRenderer wr = tessellator.getWorldRenderer();
-        wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION);
-        wr.pos(-extent, relativeY, -extent).endVertex();
-        wr.pos(-extent, relativeY, extent).endVertex();
-        wr.pos(extent, relativeY, extent).endVertex();
-        wr.pos(extent, relativeY, -extent).endVertex();
         tessellator.draw();
     }
 }
