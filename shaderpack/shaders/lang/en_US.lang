@@ -1,0 +1,5 @@
+option.WIND_ENABLED=Foliage Wind Sway
+option.GODRAYS_ENABLED=Sun Light Shafts
+option.BLOOM_ENABLED=Solar Glare & Bloom
+option.CLOUDS_ENABLED=Volumetric Clouds
+option.WATER_REFLECTIONS=Water Sky Reflections

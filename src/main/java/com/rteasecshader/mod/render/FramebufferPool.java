@@ -23,8 +23,9 @@ public final class FramebufferPool {
         if (!OpenGlHelper.isFramebufferEnabled() || !CompatibilityProbe.isFramebufferSupported()) {
             return null;
         }
-        int w = Math.max(1, mc.displayWidth);
-        int h = Math.max(1, mc.displayHeight);
+        Framebuffer mainFbo = mc.getFramebuffer();
+        int w = Math.max(1, mainFbo != null ? mainFbo.framebufferWidth : mc.displayWidth);
+        int h = Math.max(1, mainFbo != null ? mainFbo.framebufferHeight : mc.displayHeight);
         if (postBuffer == null) {
             postBuffer = new Framebuffer(w, h, false);
             postBuffer.setFramebufferFilter(9729); // GL_LINEAR

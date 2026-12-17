@@ -43,6 +43,8 @@ public final class PostProcessPass {
         int w = Math.max(1, mainFbo.framebufferWidth);
         int h = Math.max(1, mainFbo.framebufferHeight);
 
+        GlStateManager.setActiveTexture(net.minecraft.client.renderer.OpenGlHelper.defaultTexUnit);
+        net.minecraft.client.renderer.OpenGlHelper.glUseProgram(0);
         scratchFbo.framebufferClear();
         scratchFbo.bindFramebuffer(true);
 
@@ -50,6 +52,8 @@ public final class PostProcessPass {
         GlStateManager.depthMask(false);
         GlStateManager.disableBlend();
         GlStateManager.disableAlpha();
+        GlStateManager.disableFog();
+        GlStateManager.disableCull();
         GlStateManager.disableLighting();
         GlStateManager.enableTexture2D();
         GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);

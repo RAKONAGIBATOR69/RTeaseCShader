@@ -21,7 +21,7 @@ public class ShaderConfig {
     private static final String CAT_PARTICLES = "particles";
     private static final String CAT_POST = "post_processing";
 
-    private static final int CONFIG_SCHEMA_VERSION = 2;
+    private static final int CONFIG_SCHEMA_VERSION = 3;
 
     private static Configuration configuration;
 
@@ -69,7 +69,7 @@ public class ShaderConfig {
 
     // Post-processing (lightweight, heavy effects disabled by default)
     public static boolean colorGradingEnabled = true;
-    public static boolean bloomEnabled = false;
+    public static boolean bloomEnabled = true;
 
     public static void init(File suggestedFile) {
         configuration = new Configuration(suggestedFile);
@@ -161,9 +161,9 @@ public class ShaderConfig {
                     "Maximum active weather/ambient particles rendered per frame."), 40, 400);
 
             colorGradingEnabled = configuration.getBoolean("colorGradingEnabled", CAT_POST, true,
-                    "Enables lightweight filmic color grading.");
-            bloomEnabled = configuration.getBoolean("bloomEnabled", CAT_POST, false,
-                    "Enables optional low-cost bloom (disabled by default for performance).");
+                    "Enables lightweight vibrant filmic color grading.");
+            bloomEnabled = configuration.getBoolean("bloomEnabled", CAT_POST, true,
+                    "Enables lightweight soft glare bloom.");
 
         } catch (Exception ex) {
             RTeaseCShaderMod.LOGGER.error("Failed to read configuration, restoring safe defaults.", ex);
@@ -226,7 +226,7 @@ public class ShaderConfig {
             particlesQuality = 2;
             particlesLimit = 320;
             colorGradingEnabled = true;
-            bloomEnabled = false; // Optional, remains off until explicitly enabled
+            bloomEnabled = true;
         } else {
             // LOW (default safe performance baseline)
             lightingIntensity = 1.08f;
@@ -252,7 +252,7 @@ public class ShaderConfig {
             particlesQuality = 1;
             particlesLimit = 180;
             colorGradingEnabled = true;
-            bloomEnabled = false;
+            bloomEnabled = true;
         }
         save();
     }
@@ -307,7 +307,7 @@ public class ShaderConfig {
         configuration.get(CAT_PARTICLES, "particlesLimit", 180).set(particlesLimit);
 
         configuration.get(CAT_POST, "colorGradingEnabled", true).set(colorGradingEnabled);
-        configuration.get(CAT_POST, "bloomEnabled", false).set(bloomEnabled);
+        configuration.get(CAT_POST, "bloomEnabled", true).set(bloomEnabled);
 
         if (configuration.hasChanged()) {
             configuration.save();

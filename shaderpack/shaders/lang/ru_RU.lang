@@ -1,0 +1,5 @@
+option.WIND_ENABLED=Покачивание листвы и травы
+option.GODRAYS_ENABLED=Лучи солнца сквозь листву
+option.BLOOM_ENABLED=Солнечный блик и свечение
+option.CLOUDS_ENABLED=Объёмные облака
+option.WATER_REFLECTIONS=Отражения на воде

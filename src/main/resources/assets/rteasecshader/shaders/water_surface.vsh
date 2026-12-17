@@ -19,16 +19,17 @@ void main() {
     vec4 baseView = gl_ModelViewMatrix * pos;
     vec3 worldPos = (uViewToWorld * baseView.xyz) + uCameraPos;
 
-    // Identify non-integer water top surfaces cleanly so stained glass/ice stay rigid
     float fracY = fract(gl_Vertex.y + 0.001);
     float waterMask = (fracY > 0.04 && fracY < 0.96) ? 1.0 : 0.0;
     vIsWaterSurface = waterMask;
 
     if (waterMask > 0.5) {
         float t = uTime * uWaterSpeed;
-        float wave = sin(worldPos.x * 1.25 + t * 2.2) * 0.028
-                   + cos(worldPos.z * 1.15 - t * 1.7) * 0.024
-                   + sin((worldPos.x + worldPos.z) * 2.1 + t * 3.0) * 0.012;
+        float w1 = sin(worldPos.x * 1.35 + t * 2.2) * 0.030;
+        float w2 = cos(worldPos.z * 1.20 - t * 1.8) * 0.025;
+        float w3 = sin((worldPos.x * 1.9 + worldPos.z * 1.4) + t * 3.1) * 0.014;
+        float w4 = cos((worldPos.x * 2.6 - worldPos.z * 2.2) - t * 2.6) * 0.009;
+        float wave = w1 + w2 + w3 + w4;
         pos.y += wave;
         worldPos.y += wave;
     }

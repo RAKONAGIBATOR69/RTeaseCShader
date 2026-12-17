@@ -160,7 +160,7 @@ public final class LightingEngine {
         screenLightY = ndcY * 0.5f + 0.5f;
 
         float distCenter = (float) Math.hypot(ndcX, ndcY);
-        screenLightVisible = clamp01(1.0f - Math.max(0.0f, distCenter - 0.75f) / 1.35f);
+        screenLightVisible = clamp01(1.0f - Math.max(0.0f, distCenter - 0.90f) / 1.55f);
     }
 
     public void renderLightShafts(Minecraft mc, ShaderManager shaderManager, Framebuffer scratchFbo, float rainStrength) {
@@ -178,12 +178,17 @@ public final class LightingEngine {
             return;
         }
 
-        // Copy main color into scratchFbo once, then additively composite rays + sun glare onto mainFbo
+        // Copy main color cleanly into scratchFbo, then additively composite rays + sun glare onto mainFbo
+        GlStateManager.setActiveTexture(net.minecraft.client.renderer.OpenGlHelper.defaultTexUnit);
+        net.minecraft.client.renderer.OpenGlHelper.glUseProgram(0);
         scratchFbo.framebufferClear();
         scratchFbo.bindFramebuffer(true);
         GlStateManager.disableDepth();
         GlStateManager.depthMask(false);
         GlStateManager.disableBlend();
+        GlStateManager.disableAlpha();
+        GlStateManager.disableFog();
+        GlStateManager.disableCull();
         GlStateManager.disableLighting();
         GlStateManager.enableTexture2D();
         GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);

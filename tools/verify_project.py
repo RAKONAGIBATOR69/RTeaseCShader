@@ -12,6 +12,7 @@ import sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 JAVA_ROOT = os.path.join(ROOT, "src", "main", "java")
 SHADER_ROOT = os.path.join(ROOT, "src", "main", "resources", "assets", "rteasecshader", "shaders")
+SHADERPACK_ROOT = os.path.join(ROOT, "shaderpack", "shaders")
 TEX_ROOT = os.path.join(ROOT, "src", "main", "resources", "assets", "rteasecshader", "textures")
 
 EXPECTED_TEXTURES = {
@@ -57,10 +58,10 @@ def check_java_files():
     return count, errors
 
 
-def check_shaders():
+def check_shaders_dir(root_dir):
     errors = []
     count = 0
-    for dirpath, _, filenames in os.walk(SHADER_ROOT):
+    for dirpath, _, filenames in os.walk(root_dir):
         for fn in filenames:
             if not (fn.endswith(".vsh") or fn.endswith(".fsh") or fn.endswith(".glsl")):
                 continue
@@ -71,7 +72,7 @@ def check_shaders():
                     s = line.strip()
                     if s.startswith('#include "') and s.endswith('"'):
                         inc = s[len('#include "'):-1]
-                        inc_path = os.path.join(SHADER_ROOT, inc)
+                        inc_path = os.path.join(root_dir, inc)
                         if not os.path.isfile(inc_path):
                             errors.append(f"Missing #include '{inc}' in {fn}:{line_no}")
                     if "TODO" in s or "FIXME" in s:
@@ -104,11 +105,14 @@ def check_textures():
 
 def main():
     j_cnt, j_err = check_java_files()
-    s_cnt, s_err = check_shaders()
+    s_cnt, s_err = check_shaders_dir(SHADER_ROOT)
+    sp_cnt, sp_err = check_shaders_dir(SHADERPACK_ROOT)
     t_cnt, t_err = check_textures()
-    all_errors = j_err + s_err + t_err
+    all_errors = j_err + s_err + sp_err + t_err
+    if not os.path.isfile(os.path.join(SHADERPACK_ROOT, "shaders.properties")):
+        all_errors.append("Missing shaderpack/shaders/shaders.properties")
 
-    print(f"Checked {j_cnt} Java files, {s_cnt} GLSL files, {t_cnt} PNG textures.")
+    print(f"Checked {j_cnt} Java files, {s_cnt} mod GLSL files, {sp_cnt} shaderpack GLSL files, {t_cnt} PNG textures.")
     if all_errors:
         for e in all_errors:
             print("ERROR:", e)

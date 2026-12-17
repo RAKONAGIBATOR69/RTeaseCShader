@@ -47,12 +47,16 @@ public final class WaterRenderer {
         program.uniforms().setVec3("uCameraPos", lightingEngine.getCamModX(), lightingEngine.getCamPosY(), lightingEngine.getCamModZ());
         program.uniforms().setVec3("uSunDirView", lightingEngine.getViewSunX(), lightingEngine.getViewSunY(), lightingEngine.getViewSunZ());
         program.uniforms().setVec3("uSunColor", lightingEngine.getSunR(), lightingEngine.getSunG(), lightingEngine.getSunB());
+        program.uniforms().setVec3("uZenithColor", lightingEngine.getZenithR(), lightingEngine.getZenithG(), lightingEngine.getZenithB());
         program.uniforms().setVec3("uHorizonColor", lightingEngine.getHorizonR(), lightingEngine.getHorizonG(), lightingEngine.getHorizonB());
         program.uniforms().setFloat("uTime", elapsedSeconds);
         program.uniforms().setFloat("uWaterAlpha", ShaderConfig.waterTransparency);
         program.uniforms().setFloat("uWaterSpeed", ShaderConfig.waterAnimationSpeed);
         program.uniforms().setFloat("uWaterReflect", ShaderConfig.waterSkyReflection ? 1.0f : 0.0f);
         program.uniforms().setFloat("uRainStrength", rainStrength);
+        program.uniforms().setFloat("uNightFactor", lightingEngine.getNightFactor());
+        program.uniforms().setFloat("uCloudDensity", ShaderConfig.cloudsDensity);
+        program.uniforms().setFloat("uCloudSpeed", ShaderConfig.cloudsSpeed);
         return program;
     }
 
