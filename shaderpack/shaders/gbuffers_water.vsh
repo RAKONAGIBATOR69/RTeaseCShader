@@ -26,7 +26,7 @@ void main() {
     float id = mc_Entity.x;
     bool waterEntity = (abs(id - 10009.0) < 0.5 || abs(id - 8.0) < 0.5 || abs(id - 9.0) < 0.5);
     float fracY = fract(worldPos.y + 0.001);
-    bool waterSurface = waterEntity || (fracY > 0.04 && fracY < 0.96);
+    bool waterSurface = waterEntity || (id <= 0.0 && fracY > 0.04 && fracY < 0.96);
     vIsWater = waterSurface ? 1.0 : 0.0;
 
     if (waterSurface && fracY > 0.04 && fracY < 0.96) {

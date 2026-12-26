@@ -30,8 +30,10 @@ public final class LightingEngine {
     };
 
     private float sunX, sunY, sunZ;
+    private float lightWorldX, lightWorldY = 1.0f, lightWorldZ;
     private float viewSunX, viewSunY, viewSunZ = -1.0f;
     private float camModX, camPosY, camModZ;
+    private double camExactX, camExactY, camExactZ;
     private float zenithR, zenithG, zenithB;
     private float horizonR, horizonG, horizonB;
     private float sunR, sunG, sunB;
@@ -59,37 +61,41 @@ public final class LightingEngine {
             sunZ /= len;
         }
 
-        float dayFactor = clamp01((sunY + 0.12f) / 0.52f);
-        float twilight = clamp01(1.0f - Math.abs(sunY) / 0.34f);
+        lightWorldX = sunY >= 0.0f ? sunX : -sunX;
+        lightWorldY = sunY >= 0.0f ? sunY : -sunY;
+        lightWorldZ = sunY >= 0.0f ? sunZ : -sunZ;
+
+        float dayFactor = clamp01((sunY + 0.10f) / 0.48f);
+        float twilight = clamp01(1.0f - Math.abs(sunY) / 0.32f);
         nightFactor = clamp01((-sunY + 0.08f) / 0.40f);
 
-        zenithR = lerp(0.04f, 0.20f, dayFactor);
-        zenithG = lerp(0.07f, 0.52f, dayFactor);
-        zenithB = lerp(0.16f, 0.92f, dayFactor);
-        zenithR = lerp(zenithR, 0.38f, twilight * 0.45f);
-        zenithG = lerp(zenithG, 0.26f, twilight * 0.45f);
-        zenithB = lerp(zenithB, 0.45f, twilight * 0.45f);
+        zenithR = lerp(0.02f, 0.14f, dayFactor);
+        zenithG = lerp(0.04f, 0.44f, dayFactor);
+        zenithB = lerp(0.10f, 0.90f, dayFactor);
+        zenithR = lerp(zenithR, 0.32f, twilight * 0.52f);
+        zenithG = lerp(zenithG, 0.20f, twilight * 0.52f);
+        zenithB = lerp(zenithB, 0.44f, twilight * 0.52f);
 
-        horizonR = lerp(0.08f, 0.62f, dayFactor);
-        horizonG = lerp(0.12f, 0.83f, dayFactor);
-        horizonB = lerp(0.22f, 0.98f, dayFactor);
-        horizonR = lerp(horizonR, 0.98f, twilight * 0.74f);
-        horizonG = lerp(horizonG, 0.54f, twilight * 0.74f);
-        horizonB = lerp(horizonB, 0.30f, twilight * 0.74f);
+        horizonR = lerp(0.05f, 0.62f, dayFactor);
+        horizonG = lerp(0.08f, 0.84f, dayFactor);
+        horizonB = lerp(0.16f, 0.99f, dayFactor);
+        horizonR = lerp(horizonR, 1.00f, twilight * 0.78f);
+        horizonG = lerp(horizonG, 0.50f, twilight * 0.78f);
+        horizonB = lerp(horizonB, 0.24f, twilight * 0.78f);
 
-        sunR = lerp(0.50f, 1.00f, dayFactor);
-        sunG = lerp(0.60f, 0.95f, dayFactor);
-        sunB = lerp(0.85f, 0.82f, dayFactor);
-        sunR = lerp(sunR, 1.00f, twilight * 0.78f);
-        sunG = lerp(sunG, 0.60f, twilight * 0.78f);
-        sunB = lerp(sunB, 0.28f, twilight * 0.78f);
+        sunR = lerp(0.52f, 1.00f, dayFactor);
+        sunG = lerp(0.62f, 0.95f, dayFactor);
+        sunB = lerp(0.88f, 0.82f, dayFactor);
+        sunR = lerp(sunR, 1.00f, twilight * 0.80f);
+        sunG = lerp(sunG, 0.58f, twilight * 0.80f);
+        sunB = lerp(sunB, 0.26f, twilight * 0.80f);
 
         ambientR = lerp(0.16f, 0.42f, dayFactor);
         ambientG = lerp(0.20f, 0.48f, dayFactor);
         ambientB = lerp(0.32f, 0.56f, dayFactor);
     }
 
-    public void captureWorldLayerTransforms(Minecraft mc) {
+    public void captureWorldLayerTransforms(Minecraft mc, float partialTicks) {
         modelViewBuf.clear();
         GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, modelViewBuf);
 
@@ -103,19 +109,18 @@ public final class LightingEngine {
         viewToWorld3x3[3] = r1;  viewToWorld3x3[4] = r5;  viewToWorld3x3[5] = r9;
         viewToWorld3x3[6] = r2;  viewToWorld3x3[7] = r6;  viewToWorld3x3[8] = r10;
 
-        float lx = sunY >= 0.0f ? sunX : -sunX;
-        float ly = sunY >= 0.0f ? sunY : -sunY;
-        float lz = sunY >= 0.0f ? sunZ : -sunZ;
+        viewSunX = r0 * lightWorldX + r4 * lightWorldY + r8 * lightWorldZ;
+        viewSunY = r1 * lightWorldX + r5 * lightWorldY + r9 * lightWorldZ;
+        viewSunZ = r2 * lightWorldX + r6 * lightWorldY + r10 * lightWorldZ;
 
-        viewSunX = r0 * lx + r4 * ly + r8 * lz;
-        viewSunY = r1 * lx + r5 * ly + r9 * lz;
-        viewSunZ = r2 * lx + r6 * ly + r10 * lz;
-
-        if (mc != null && mc.thePlayer != null) {
-            double px = mc.thePlayer.posX;
-            double py = mc.thePlayer.posY + mc.thePlayer.getEyeHeight();
-            double pz = mc.thePlayer.posZ;
-            // Modulo 256 keeps precision crisp at huge world coordinates
+        if (mc != null && mc.getRenderViewEntity() != null) {
+            net.minecraft.entity.Entity rv = mc.getRenderViewEntity();
+            double px = rv.lastTickPosX + (rv.posX - rv.lastTickPosX) * partialTicks;
+            double py = rv.lastTickPosY + (rv.posY - rv.lastTickPosY) * partialTicks + rv.getEyeHeight();
+            double pz = rv.lastTickPosZ + (rv.posZ - rv.lastTickPosZ) * partialTicks;
+            camExactX = px;
+            camExactY = py;
+            camExactZ = pz;
             double wx = px - Math.floor(px / 256.0) * 256.0;
             double wz = pz - Math.floor(pz / 256.0) * 256.0;
             camModX = (float) wx;
@@ -221,12 +226,18 @@ public final class LightingEngine {
     public float getSunX() { return sunX; }
     public float getSunY() { return sunY; }
     public float getSunZ() { return sunZ; }
+    public float getLightWorldX() { return lightWorldX; }
+    public float getLightWorldY() { return lightWorldY; }
+    public float getLightWorldZ() { return lightWorldZ; }
     public float getViewSunX() { return viewSunX; }
     public float getViewSunY() { return viewSunY; }
     public float getViewSunZ() { return viewSunZ; }
     public float getCamModX() { return camModX; }
     public float getCamPosY() { return camPosY; }
     public float getCamModZ() { return camModZ; }
+    public double getCamExactX() { return camExactX; }
+    public double getCamExactY() { return camExactY; }
+    public double getCamExactZ() { return camExactZ; }
     public float[] getViewToWorld3x3() { return viewToWorld3x3; }
     public float getZenithR() { return zenithR; }
     public float getZenithG() { return zenithG; }
@@ -241,6 +252,9 @@ public final class LightingEngine {
     public float getAmbientG() { return ambientG; }
     public float getAmbientB() { return ambientB; }
     public float getNightFactor() { return nightFactor; }
+    public float getScreenLightX() { return screenLightX; }
+    public float getScreenLightY() { return screenLightY; }
+    public float getScreenLightVisible() { return screenLightVisible; }
 
     private static float clamp01(float v) {
         return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v);

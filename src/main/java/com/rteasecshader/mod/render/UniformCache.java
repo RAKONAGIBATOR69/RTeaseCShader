@@ -20,6 +20,7 @@ public final class UniformCache {
     private final Map<String, Integer> locations = new HashMap<String, Integer>(32);
     private final FloatBuffer matrixBuffer3x3 = BufferUtils.createFloatBuffer(9);
     private final FloatBuffer matrixBuffer4x4 = BufferUtils.createFloatBuffer(16);
+    private final FloatBuffer vec4ArrayBuffer = BufferUtils.createFloatBuffer(48); // up to 12 vec4s
 
     public UniformCache(int programId) {
         this.programId = programId;
@@ -85,6 +86,23 @@ public final class UniformCache {
             GL20.glUniform4f(loc, x, y, z, w);
         } else {
             ARBShaderObjects.glUniform4fARB(loc, x, y, z, w);
+        }
+    }
+
+    public void setVec4Array(String name, float[] data, int vec4Count) {
+        if (data == null || vec4Count <= 0) return;
+        int loc = getLocation(name);
+        if (loc < 0) return;
+        int count = Math.min(vec4Count, 12);
+        int floats = count * 4;
+        if (data.length < floats) return;
+        vec4ArrayBuffer.clear();
+        vec4ArrayBuffer.put(data, 0, floats);
+        vec4ArrayBuffer.flip();
+        if (useCoreGl20) {
+            GL20.glUniform4(loc, vec4ArrayBuffer);
+        } else {
+            ARBShaderObjects.glUniform4ARB(loc, vec4ArrayBuffer);
         }
     }
 

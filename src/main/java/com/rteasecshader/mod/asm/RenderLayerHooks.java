@@ -9,12 +9,21 @@ import com.rteasecshader.mod.proxy.ClientProxy;
 import com.rteasecshader.mod.render.RenderEngine;
 import com.rteasecshader.mod.shader.ShaderProgram;
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockBush;
+import net.minecraft.block.BlockCrops;
+import net.minecraft.block.BlockDeadBush;
+import net.minecraft.block.BlockDirt;
 import net.minecraft.block.BlockDoublePlant;
+import net.minecraft.block.BlockFlower;
+import net.minecraft.block.BlockGrass;
 import net.minecraft.block.BlockLeavesBase;
 import net.minecraft.block.BlockLilyPad;
+import net.minecraft.block.BlockLiquid;
+import net.minecraft.block.BlockMycelium;
 import net.minecraft.block.BlockReed;
+import net.minecraft.block.BlockSapling;
+import net.minecraft.block.BlockTallGrass;
 import net.minecraft.block.BlockVine;
+import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -27,10 +36,12 @@ import java.nio.ByteBuffer;
 
 /**
  * Runtime callbacks invoked before/after RenderGlobal.renderBlockLayer and BlockRendererDispatcher.renderBlock.
- * Immediately no-ops when mod is disabled, in Safe Mode, or when OpenGL shaders are unsupported.
+ * Tags ONLY true leaves, tall grass, flowers, crops, saplings, vines, and water vertices using vertex color alpha.
+ * Solid ground blocks (BlockGrass / dirt / mycelium / stone / stained glass / ice) stay 100% rigid.
  */
 public final class RenderLayerHooks {
 
+    private static final int ALPHA_WATER = 202;
     private static final int ALPHA_LEAVES = 212;
     private static final int ALPHA_PLANT_TOP = 216;
     private static final int ALPHA_VINE = 228;
@@ -74,11 +85,24 @@ public final class RenderLayerHooks {
         }
 
         Block block = state.getBlock();
-        boolean isLeaves = block instanceof BlockLeavesBase;
-        boolean isVine = block instanceof BlockVine;
-        boolean isReed = block instanceof BlockReed;
-        boolean isBush = (block instanceof BlockBush) && !(block instanceof BlockLilyPad);
-        if (!isLeaves && !isVine && !isReed && !isBush) {
+        // NEVER tag solid terrain blocks (especially BlockGrass / дёрн!)
+        if (block == null || block instanceof BlockGrass || block instanceof BlockMycelium
+                || block instanceof BlockDirt || block instanceof BlockLilyPad) {
+            return;
+        }
+
+        boolean isWater = (block instanceof BlockLiquid && block.getMaterial() == Material.water);
+        boolean isLeaves = (block instanceof BlockLeavesBase);
+        boolean isVine = (block instanceof BlockVine);
+        boolean isPlant = (block instanceof BlockTallGrass)
+                || (block instanceof BlockDoublePlant)
+                || (block instanceof BlockFlower)
+                || (block instanceof BlockCrops)
+                || (block instanceof BlockSapling)
+                || (block instanceof BlockReed)
+                || (block instanceof BlockDeadBush);
+
+        if (!isWater && !isLeaves && !isVine && !isPlant) {
             return;
         }
 
@@ -87,8 +111,14 @@ public final class RenderLayerHooks {
             return;
         }
         int stride = DefaultVertexFormats.BLOCK.getNextOffset();
-        int limit = bb.limit();
-        if (endVertex * stride > limit) {
+        if (endVertex * stride > bb.limit()) {
+            return;
+        }
+
+        if (isWater) {
+            for (int v = startVertex; v < endVertex; v++) {
+                writeAlphaTag(bb, v * stride + 15, ALPHA_WATER);
+            }
             return;
         }
 
@@ -106,6 +136,7 @@ public final class RenderLayerHooks {
             return;
         }
 
+        // Tall grass, flowers, double plants, crops, saplings, reeds: anchor bottom firmly on ground
         float minY = Float.MAX_VALUE;
         float maxY = -Float.MAX_VALUE;
         for (int v = startVertex; v < endVertex; v++) {
@@ -134,10 +165,9 @@ public final class RenderLayerHooks {
             if (h < 0.0f) h = 0.0f;
             if (h > 1.0f) h = 1.0f;
 
-            float weight = h;
-            if (isDoublePlant) {
-                weight = isDoubleUpper ? (0.5f + 0.5f * h) : (0.5f * h);
-            }
+            float weight = isDoublePlant
+                    ? (isDoubleUpper ? (0.5f + 0.5f * h) : (0.5f * h))
+                    : h;
             if (weight > 0.12f) {
                 int alphaTag = 255 - Math.round(weight * (255 - ALPHA_PLANT_TOP));
                 writeAlphaTag(bb, v * stride + 15, alphaTag);
@@ -165,11 +195,12 @@ public final class RenderLayerHooks {
         }
 
         try {
-            float rain = mc.theWorld.getRainStrength(1.0f);
+            float partialTicks = engine.getLastPartialTicks();
+            float rain = mc.theWorld.getRainStrength(partialTicks);
             float time = engine.getElapsedSeconds();
             LightingEngine lighting = engine.getLightingEngine();
-            lighting.updateFramePalette(mc.theWorld, 1.0f);
-            lighting.captureWorldLayerTransforms(mc);
+            lighting.updateFramePalette(mc.theWorld, partialTicks);
+            lighting.captureWorldLayerTransforms(mc, partialTicks);
 
             if (layer == EnumWorldBlockLayer.SOLID) {
                 ShaderProgram terrain = engine.getShaderManager().getProgram("world_terrain");
@@ -177,22 +208,30 @@ public final class RenderLayerHooks {
                     terrain.bind();
                     terrain.uniforms().setInt("uTexture", 0);
                     terrain.uniforms().setInt("uLightmap", 1);
+                    terrain.uniforms().setFloat("uTime", time);
+                    terrain.uniforms().setFloat("uWindStrength", ShaderConfig.foliageWindEnabled ? ShaderConfig.windStrength : 0.0f);
+                    terrain.uniforms().setFloat("uWindSpeed", ShaderConfig.windSpeed);
+                    terrain.uniforms().setMatrix3("uViewToWorld", lighting.getViewToWorld3x3());
+                    terrain.uniforms().setVec3("uCameraPos", lighting.getCamModX(), lighting.getCamPosY(), lighting.getCamModZ());
                     terrain.uniforms().setVec3("uSunDirView", lighting.getViewSunX(), lighting.getViewSunY(), lighting.getViewSunZ());
                     terrain.uniforms().setVec3("uSunColor", lighting.getSunR(), lighting.getSunG(), lighting.getSunB());
                     terrain.uniforms().setVec3("uAmbientColor", lighting.getAmbientR(), lighting.getAmbientG(), lighting.getAmbientB());
                     terrain.uniforms().setFloat("uLightIntensity", ShaderConfig.lightingIntensity);
                     terrain.uniforms().setFloat("uRainStrength", rain);
+                    engine.getShadowMapPass().bindShadowResources(terrain, lighting);
                     boundCustomShader = true;
                 }
             } else if (layer == EnumWorldBlockLayer.CUTOUT_MIPPED || layer == EnumWorldBlockLayer.CUTOUT) {
                 float foliageLayer = (layer == EnumWorldBlockLayer.CUTOUT) ? 2.0f : 1.0f;
-                ShaderProgram foliage = engine.getFoliageWindController().bindFoliageProgram(time, foliageLayer);
+                ShaderProgram foliage = engine.getFoliageWindController().bindFoliageProgram(time, foliageLayer, rain);
                 if (foliage != null) {
+                    engine.getShadowMapPass().bindShadowResources(foliage, lighting);
                     boundCustomShader = true;
                 }
             } else if (layer == EnumWorldBlockLayer.TRANSLUCENT) {
                 ShaderProgram water = engine.getWaterRenderer().bindWaterProgram(time, rain);
                 if (water != null) {
+                    engine.getShadowMapPass().bindShadowResources(water, lighting);
                     boundCustomShader = true;
                 }
             }

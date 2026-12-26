@@ -21,7 +21,7 @@ public class ShaderConfig {
     private static final String CAT_PARTICLES = "particles";
     private static final String CAT_POST = "post_processing";
 
-    private static final int CONFIG_SCHEMA_VERSION = 3;
+    private static final int CONFIG_SCHEMA_VERSION = 5;
 
     private static Configuration configuration;
 
@@ -33,10 +33,10 @@ public class ShaderConfig {
     public static int dynamicQualityMinFps = 30;
 
     // Lighting & Light Shafts
-    public static float lightingIntensity = 1.08f;
+    public static float lightingIntensity = 1.15f;
     public static int lightingQuality = 1; // 0 = minimal, 1 = standard, 2 = smooth
     public static boolean lightShaftsEnabled = true;
-    public static float lightShaftsIntensity = 0.80f;
+    public static float lightShaftsIntensity = 0.85f;
 
     // Shadows
     public static boolean shadowsEnabled = true;
@@ -44,11 +44,11 @@ public class ShaderConfig {
     public static int shadowResolution = 512;
     public static int shadowDistance = 36;
     public static float shadowSoftness = 0.6f;
-    public static float shadowIntensity = 0.45f;
+    public static float shadowIntensity = 0.62f;
 
     // Water
     public static int waterQuality = 2; // 0 = simple waves, 1 = normal+tint, 2 = reflection
-    public static float waterTransparency = 0.80f;
+    public static float waterTransparency = 0.82f;
     public static float waterAnimationSpeed = 1.05f;
     public static boolean waterSkyReflection = true;
 
@@ -59,13 +59,13 @@ public class ShaderConfig {
 
     // Sky & Clouds
     public static int cloudsQuality = 1; // 0 = 1 layer, 1 = 2 layers, 2 = 3 layers
-    public static float cloudsDensity = 0.60f;
+    public static float cloudsDensity = 0.56f;
     public static float cloudsSpeed = 0.95f;
     public static float cloudsHeight = 148.0f;
 
     // Particles
-    public static int particlesQuality = 1; // 0 = low, 1 = normal, 2 = soft lit
-    public static int particlesLimit = 180;
+    public static int particlesQuality = 1; // 0 = off, 1 = normal, 2 = dense
+    public static int particlesLimit = 220;
 
     // Post-processing (lightweight, heavy effects disabled by default)
     public static boolean colorGradingEnabled = true;
@@ -108,13 +108,13 @@ public class ShaderConfig {
                 return;
             }
 
-            lightingIntensity = clampFloat(configuration.getFloat("lightingIntensity", CAT_LIGHTING, 1.08f, 0.3f, 1.5f,
+            lightingIntensity = clampFloat(configuration.getFloat("lightingIntensity", CAT_LIGHTING, 1.15f, 0.3f, 1.5f,
                     "Directional sun and moon light multiplier."), 0.3f, 1.5f);
             lightingQuality = clampInt(configuration.getInt("lightingQuality", CAT_LIGHTING, 1, 0, 2,
                     "Lighting quality (0=minimal, 1=standard, 2=smooth)."), 0, 2);
             lightShaftsEnabled = configuration.getBoolean("lightShaftsEnabled", CAT_LIGHTING, true,
                     "Enables lightweight sun/moon shafts through foliage.");
-            lightShaftsIntensity = clampFloat(configuration.getFloat("lightShaftsIntensity", CAT_LIGHTING, 0.80f, 0.0f, 1.0f,
+            lightShaftsIntensity = clampFloat(configuration.getFloat("lightShaftsIntensity", CAT_LIGHTING, 0.85f, 0.0f, 1.0f,
                     "Intensity of sun and moon light shafts."), 0.0f, 1.0f);
 
             shadowsEnabled = configuration.getBoolean("shadowsEnabled", CAT_SHADOWS, true,
@@ -127,12 +127,12 @@ public class ShaderConfig {
                     "Maximum shadow render radius in blocks."), 16, 72);
             shadowSoftness = clampFloat(configuration.getFloat("shadowSoftness", CAT_SHADOWS, 0.6f, 0.0f, 2.0f,
                     "Shadow edge softness (0=hard/fastest, >0.35=4-tap PCF)."), 0.0f, 2.0f);
-            shadowIntensity = clampFloat(configuration.getFloat("shadowIntensity", CAT_SHADOWS, 0.45f, 0.1f, 0.85f,
+            shadowIntensity = clampFloat(configuration.getFloat("shadowIntensity", CAT_SHADOWS, 0.62f, 0.1f, 0.85f,
                     "Shadow darkness factor."), 0.1f, 0.85f);
 
             waterQuality = clampInt(configuration.getInt("waterQuality", CAT_WATER, 2, 0, 2,
                     "Water shader tier (0=fast waves, 1=depth tint, 2=sky fresnel reflection)."), 0, 2);
-            waterTransparency = clampFloat(configuration.getFloat("waterTransparency", CAT_WATER, 0.80f, 0.25f, 0.95f,
+            waterTransparency = clampFloat(configuration.getFloat("waterTransparency", CAT_WATER, 0.82f, 0.25f, 0.95f,
                     "Base water surface opacity."), 0.25f, 0.95f);
             waterAnimationSpeed = clampFloat(configuration.getFloat("waterAnimationSpeed", CAT_WATER, 1.05f, 0.0f, 2.0f,
                     "Water ripple animation speed."), 0.0f, 2.0f);
@@ -148,7 +148,7 @@ public class ShaderConfig {
 
             cloudsQuality = clampInt(configuration.getInt("cloudsQuality", CAT_CLOUDS, 1, 0, 2,
                     "Cloud layer complexity (0=1 layer, 1=2 layers, 2=3 volumetric-style layers)."), 0, 2);
-            cloudsDensity = clampFloat(configuration.getFloat("cloudsDensity", CAT_CLOUDS, 0.60f, 0.1f, 1.0f,
+            cloudsDensity = clampFloat(configuration.getFloat("cloudsDensity", CAT_CLOUDS, 0.56f, 0.1f, 1.0f,
                     "Cloud coverage density."), 0.1f, 1.0f);
             cloudsSpeed = clampFloat(configuration.getFloat("cloudsSpeed", CAT_CLOUDS, 0.95f, 0.0f, 2.0f,
                     "Cloud drift speed."), 0.0f, 2.0f);
@@ -157,7 +157,7 @@ public class ShaderConfig {
 
             particlesQuality = clampInt(configuration.getInt("particlesQuality", CAT_PARTICLES, 1, 0, 2,
                     "Atmosphere particle lighting quality."), 0, 2);
-            particlesLimit = clampInt(configuration.getInt("particlesLimit", CAT_PARTICLES, 180, 40, 400,
+            particlesLimit = clampInt(configuration.getInt("particlesLimit", CAT_PARTICLES, 220, 40, 400,
                     "Maximum active weather/ambient particles rendered per frame."), 40, 400);
 
             colorGradingEnabled = configuration.getBoolean("colorGradingEnabled", CAT_POST, true,
@@ -229,28 +229,28 @@ public class ShaderConfig {
             bloomEnabled = true;
         } else {
             // LOW (default safe performance baseline)
-            lightingIntensity = 1.08f;
+            lightingIntensity = 1.15f;
             lightingQuality = 1;
             lightShaftsEnabled = true;
-            lightShaftsIntensity = 0.80f;
+            lightShaftsIntensity = 0.85f;
             shadowsEnabled = true;
             shadowQuality = 1;
             shadowResolution = 512;
             shadowDistance = 36;
             shadowSoftness = 0.60f;
-            shadowIntensity = 0.45f;
+            shadowIntensity = 0.62f;
             waterQuality = 2;
-            waterTransparency = 0.80f;
+            waterTransparency = 0.82f;
             waterAnimationSpeed = 1.05f;
             waterSkyReflection = true;
             foliageWindEnabled = true;
             windStrength = 0.90f;
             windSpeed = 1.05f;
             cloudsQuality = 1;
-            cloudsDensity = 0.60f;
+            cloudsDensity = 0.56f;
             cloudsSpeed = 0.95f;
             particlesQuality = 1;
-            particlesLimit = 180;
+            particlesLimit = 220;
             colorGradingEnabled = true;
             bloomEnabled = true;
         }
@@ -277,20 +277,20 @@ public class ShaderConfig {
         configuration.get(CAT_GENERAL, "dynamicQualityEnabled", false).set(dynamicQualityEnabled);
         configuration.get(CAT_GENERAL, "dynamicQualityMinFps", 30).set(dynamicQualityMinFps);
 
-        configuration.get(CAT_LIGHTING, "lightingIntensity", 1.08).set(lightingIntensity);
+        configuration.get(CAT_LIGHTING, "lightingIntensity", 1.15).set(lightingIntensity);
         configuration.get(CAT_LIGHTING, "lightingQuality", 1).set(lightingQuality);
         configuration.get(CAT_LIGHTING, "lightShaftsEnabled", true).set(lightShaftsEnabled);
-        configuration.get(CAT_LIGHTING, "lightShaftsIntensity", 0.80).set(lightShaftsIntensity);
+        configuration.get(CAT_LIGHTING, "lightShaftsIntensity", 0.85).set(lightShaftsIntensity);
 
         configuration.get(CAT_SHADOWS, "shadowsEnabled", true).set(shadowsEnabled);
         configuration.get(CAT_SHADOWS, "shadowQuality", 1).set(shadowQuality);
         configuration.get(CAT_SHADOWS, "shadowResolution", 512).set(shadowResolution);
         configuration.get(CAT_SHADOWS, "shadowDistance", 36).set(shadowDistance);
         configuration.get(CAT_SHADOWS, "shadowSoftness", 0.6).set(shadowSoftness);
-        configuration.get(CAT_SHADOWS, "shadowIntensity", 0.45).set(shadowIntensity);
+        configuration.get(CAT_SHADOWS, "shadowIntensity", 0.62).set(shadowIntensity);
 
         configuration.get(CAT_WATER, "waterQuality", 2).set(waterQuality);
-        configuration.get(CAT_WATER, "waterTransparency", 0.80).set(waterTransparency);
+        configuration.get(CAT_WATER, "waterTransparency", 0.82).set(waterTransparency);
         configuration.get(CAT_WATER, "waterAnimationSpeed", 1.05).set(waterAnimationSpeed);
         configuration.get(CAT_WATER, "waterSkyReflection", true).set(waterSkyReflection);
 
@@ -299,12 +299,12 @@ public class ShaderConfig {
         configuration.get(CAT_FOLIAGE, "windSpeed", 1.05).set(windSpeed);
 
         configuration.get(CAT_CLOUDS, "cloudsQuality", 1).set(cloudsQuality);
-        configuration.get(CAT_CLOUDS, "cloudsDensity", 0.60).set(cloudsDensity);
+        configuration.get(CAT_CLOUDS, "cloudsDensity", 0.56).set(cloudsDensity);
         configuration.get(CAT_CLOUDS, "cloudsSpeed", 0.95).set(cloudsSpeed);
         configuration.get(CAT_CLOUDS, "cloudsHeight", 148.0).set(cloudsHeight);
 
         configuration.get(CAT_PARTICLES, "particlesQuality", 1).set(particlesQuality);
-        configuration.get(CAT_PARTICLES, "particlesLimit", 180).set(particlesLimit);
+        configuration.get(CAT_PARTICLES, "particlesLimit", 220).set(particlesLimit);
 
         configuration.get(CAT_POST, "colorGradingEnabled", true).set(colorGradingEnabled);
         configuration.get(CAT_POST, "bloomEnabled", true).set(bloomEnabled);

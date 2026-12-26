@@ -10,7 +10,8 @@ import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 /**
- * Coordinates water surface shader uniforms and atmospheric underwater fog tint/density.
+ * Coordinates water surface shader uniforms, custom ocean normal, Worley caustics, and
+ * cloud atlas texture (unit 5) so water reflects the exact same volumetric clouds as the sky.
  */
 public final class WaterRenderer {
 
@@ -38,11 +39,15 @@ public final class WaterRenderer {
         }
         if (textureMaterialManager != null) {
             textureMaterialManager.bindOnUnit(2, TextureMaterialManager.WATER_NORMAL_TILE, true);
+            textureMaterialManager.bindOnUnit(4, TextureMaterialManager.WATER_CAUSTICS_TILE, true);
+            textureMaterialManager.bindOnUnit(5, TextureMaterialManager.CLOUD_NOISE_TILE, true);
         }
         program.bind();
         program.uniforms().setInt("uTexture", 0);
         program.uniforms().setInt("uLightmap", 1);
         program.uniforms().setInt("uWaterNormalTex", 2);
+        program.uniforms().setInt("uWaterCausticsTex", 4);
+        program.uniforms().setInt("uCloudNoiseTex", 5);
         program.uniforms().setMatrix3("uViewToWorld", lightingEngine.getViewToWorld3x3());
         program.uniforms().setVec3("uCameraPos", lightingEngine.getCamModX(), lightingEngine.getCamPosY(), lightingEngine.getCamModZ());
         program.uniforms().setVec3("uSunDirView", lightingEngine.getViewSunX(), lightingEngine.getViewSunY(), lightingEngine.getViewSunZ());
@@ -66,11 +71,10 @@ public final class WaterRenderer {
             return;
         }
         if (event.block.getMaterial() == Material.water) {
-            // Clear, atmospheric underwater turquoise-blue tint scaled by daylight
-            float dayScale = 0.45f + 0.55f * Math.max(0.0f, lightingEngine.getSunY());
-            event.red = 0.07f * dayScale;
-            event.green = 0.28f * dayScale;
-            event.blue = 0.40f * dayScale;
+            float dayScale = 0.40f + 0.60f * Math.max(0.0f, lightingEngine.getSunY());
+            event.red = 0.04f * dayScale;
+            event.green = 0.29f * dayScale;
+            event.blue = 0.46f * dayScale;
         }
     }
 
@@ -80,7 +84,7 @@ public final class WaterRenderer {
             return;
         }
         if (event.block.getMaterial() == Material.water) {
-            event.density = 0.038f;
+            event.density = 0.028f;
             event.setCanceled(true);
         }
     }

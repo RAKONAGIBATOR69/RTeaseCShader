@@ -8,10 +8,12 @@ import com.rteasecshader.mod.shader.ShaderManager;
 import com.rteasecshader.mod.shader.ShaderProgram;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.shader.Framebuffer;
 
 /**
- * Optional lightweight color-grading and low-cost bloom pass with strict FBO fallback.
+ * Single merged fullscreen post-process pass combining IGN-dithered light shafts, optical sun glare,
+ * crisp 5-tap bloom, ACES filmic color grading, and underwater vignette using only 1 FBO copy.
  */
 public final class PostProcessPass {
 
@@ -21,12 +23,12 @@ public final class PostProcessPass {
         this.shaderManager = shaderManager;
     }
 
-    public void apply(Minecraft mc, Framebuffer scratchFbo, float elapsedSeconds) {
+    public void apply(Minecraft mc, Framebuffer scratchFbo, LightingEngine lightingEngine, float rainStrength, float elapsedSeconds) {
         boolean needed = ShaderConfig.modEnabled
                 && !SafeModeController.isSafeModeActive()
-                && (ShaderConfig.colorGradingEnabled || ShaderConfig.bloomEnabled)
+                && (ShaderConfig.lightShaftsEnabled || ShaderConfig.colorGradingEnabled || ShaderConfig.bloomEnabled)
                 && CompatibilityProbe.isFramebufferSupported();
-        if (!needed || scratchFbo == null) {
+        if (!needed || scratchFbo == null || lightingEngine == null) {
             return;
         }
 
@@ -43,9 +45,8 @@ public final class PostProcessPass {
         int w = Math.max(1, mainFbo.framebufferWidth);
         int h = Math.max(1, mainFbo.framebufferHeight);
 
-        GlStateManager.setActiveTexture(net.minecraft.client.renderer.OpenGlHelper.defaultTexUnit);
-        net.minecraft.client.renderer.OpenGlHelper.glUseProgram(0);
-        scratchFbo.framebufferClear();
+        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+        OpenGlHelper.glUseProgram(0);
         scratchFbo.bindFramebuffer(true);
 
         GlStateManager.disableDepth();
@@ -61,10 +62,27 @@ public final class PostProcessPass {
         GlStateManager.bindTexture(mainFbo.framebufferTexture);
         RenderEngine.drawNormalizedFullscreenQuad();
 
+        float weatherAtten = 1.0f - Math.max(0.0f, Math.min(1.0f, rainStrength)) * 0.72f;
+        boolean isDay = lightingEngine.getSunY() >= 0.0f;
+        float dayBoost = isDay ? 1.0f : 0.45f;
+        float shaftInt = ShaderConfig.lightShaftsEnabled
+                ? ShaderConfig.lightShaftsIntensity * weatherAtten * dayBoost
+                : 0.0f;
+
         mainFbo.bindFramebuffer(true);
         postProgram.bind();
         postProgram.uniforms().setInt("uSceneTex", 0);
         postProgram.uniforms().setVec2("uTexelSize", 1.0f / w, 1.0f / h);
+        postProgram.uniforms().setVec2("uLightScreenPos",
+                lightingEngine.getScreenLightX(), lightingEngine.getScreenLightY());
+        if (isDay) {
+            postProgram.uniforms().setVec3("uShaftColor",
+                    lightingEngine.getSunR(), lightingEngine.getSunG(), lightingEngine.getSunB());
+        } else {
+            postProgram.uniforms().setVec3("uShaftColor", 0.50f, 0.66f, 0.94f);
+        }
+        postProgram.uniforms().setFloat("uShaftIntensity", shaftInt);
+        postProgram.uniforms().setFloat("uLightVisible", lightingEngine.getScreenLightVisible());
         postProgram.uniforms().setFloat("uUnderwater", mc.thePlayer.isInWater() ? 1.0f : 0.0f);
         postProgram.uniforms().setFloat("uTime", elapsedSeconds);
 

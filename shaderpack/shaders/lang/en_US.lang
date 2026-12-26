@@ -1,5 +1,6 @@
-option.WIND_ENABLED=Foliage Wind Sway
-option.GODRAYS_ENABLED=Sun Light Shafts
-option.BLOOM_ENABLED=Solar Glare & Bloom
-option.CLOUDS_ENABLED=Volumetric Clouds
-option.WATER_REFLECTIONS=Water Sky Reflections
+option.WIND_ENABLED=Foliage & Grass Wind Sway
+option.GODRAYS_ENABLED=Sun Light Shafts & Glare
+option.BLOOM_ENABLED=Soft Solar Bloom
+option.CLOUDS_ENABLED=Volumetric Cumulus & Cirrus
+option.WATER_REFLECTIONS=Water Reflections & Caustics
+option.SHADOWS_ENABLED=Real-Time Soft Shadows

@@ -10,13 +10,15 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
 /**
- * Loads and binds custom procedural textures for RTeaseCShader with proper filtering
- * and minimal texture unit state switches. Compatible with resource pack overrides.
+ * Loads and binds custom procedural shader textures with linear filtering, per-unit binding cache,
+ * and strict GlStateManager active-texture synchronization. Supports resource pack overrides.
  */
 public final class TextureMaterialManager {
 
     public static final ResourceLocation WATER_NORMAL_TILE =
             new ResourceLocation(RTeaseCShaderMod.MODID, "textures/environment/water_normal_tile.png");
+    public static final ResourceLocation WATER_CAUSTICS_TILE =
+            new ResourceLocation(RTeaseCShaderMod.MODID, "textures/environment/water_caustics_tile.png");
     public static final ResourceLocation CLOUD_NOISE_TILE =
             new ResourceLocation(RTeaseCShaderMod.MODID, "textures/environment/cloud_noise_tile.png");
     public static final ResourceLocation SKY_LUT =
@@ -28,7 +30,8 @@ public final class TextureMaterialManager {
     public static final ResourceLocation FOLIAGE_WIND_LUT =
             new ResourceLocation(RTeaseCShaderMod.MODID, "textures/misc/foliage_wind_lut.png");
 
-    private ResourceLocation lastBoundTexture = null;
+    private final ResourceLocation[] lastBoundByUnit = new ResourceLocation[8];
+    private final boolean[] configuredUnits = new boolean[8];
 
     public void preloadTextures() {
         TextureManager tm = Minecraft.getMinecraft().getTextureManager();
@@ -36,12 +39,13 @@ public final class TextureMaterialManager {
             return;
         }
         bindWithLinearFilter(tm, WATER_NORMAL_TILE, true);
+        bindWithLinearFilter(tm, WATER_CAUSTICS_TILE, true);
         bindWithLinearFilter(tm, CLOUD_NOISE_TILE, true);
         bindWithLinearFilter(tm, SKY_LUT, false);
         bindWithLinearFilter(tm, SUN_MOON_GLOW, false);
         bindWithLinearFilter(tm, PARTICLE_SOFT, false);
         bindWithLinearFilter(tm, FOLIAGE_WIND_LUT, true);
-        lastBoundTexture = null;
+        resetCache();
     }
 
     public void bindOnUnit(int textureUnitOffset, ResourceLocation location, boolean repeat) {
@@ -49,18 +53,25 @@ public final class TextureMaterialManager {
         if (tm == null || location == null) {
             return;
         }
+        boolean cacheable = textureUnitOffset >= 0 && textureUnitOffset < lastBoundByUnit.length;
         GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit + textureUnitOffset);
-        if (textureUnitOffset != 0 || !location.equals(lastBoundTexture)) {
+        if (cacheable && textureUnitOffset != 0 && location.equals(lastBoundByUnit[textureUnitOffset]) && configuredUnits[textureUnitOffset]) {
+            tm.bindTexture(location);
+        } else if (!cacheable || !location.equals(lastBoundByUnit[textureUnitOffset])) {
             bindWithLinearFilter(tm, location, repeat);
-            if (textureUnitOffset == 0) {
-                lastBoundTexture = location;
+            if (cacheable) {
+                lastBoundByUnit[textureUnitOffset] = location;
+                configuredUnits[textureUnitOffset] = true;
             }
         }
         GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
     }
 
     public void resetCache() {
-        lastBoundTexture = null;
+        for (int i = 0; i < lastBoundByUnit.length; i++) {
+            lastBoundByUnit[i] = null;
+            configuredUnits[i] = false;
+        }
     }
 
     private static void bindWithLinearFilter(TextureManager tm, ResourceLocation location, boolean repeat) {

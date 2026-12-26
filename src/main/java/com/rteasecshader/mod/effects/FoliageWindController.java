@@ -6,7 +6,7 @@ import com.rteasecshader.mod.shader.ShaderManager;
 import com.rteasecshader.mod.shader.ShaderProgram;
 
 /**
- * Drives gentle vertex-based foliage and tall grass sway while keeping trunks and bases anchored.
+ * Drives gentle vertex-based foliage and tall grass sway while keeping grass blocks, trunks, and roots rigid.
  */
 public final class FoliageWindController {
 
@@ -18,7 +18,7 @@ public final class FoliageWindController {
         this.lightingEngine = lightingEngine;
     }
 
-    public ShaderProgram bindFoliageProgram(float elapsedSeconds, float foliageLayer) {
+    public ShaderProgram bindFoliageProgram(float elapsedSeconds, float foliageLayer, float rainStrength) {
         if (!ShaderConfig.modEnabled || SafeModeController.isSafeModeActive()) {
             return null;
         }
@@ -39,6 +39,7 @@ public final class FoliageWindController {
         program.uniforms().setVec3("uSunColor", lightingEngine.getSunR(), lightingEngine.getSunG(), lightingEngine.getSunB());
         program.uniforms().setVec3("uAmbientColor", lightingEngine.getAmbientR(), lightingEngine.getAmbientG(), lightingEngine.getAmbientB());
         program.uniforms().setFloat("uLightIntensity", ShaderConfig.lightingIntensity);
+        program.uniforms().setFloat("uRainStrength", rainStrength);
         return program;
     }
 }

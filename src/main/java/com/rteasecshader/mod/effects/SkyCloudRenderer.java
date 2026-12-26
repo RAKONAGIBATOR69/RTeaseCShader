@@ -2,6 +2,7 @@ package com.rteasecshader.mod.effects;
 
 import com.rteasecshader.mod.config.ShaderConfig;
 import com.rteasecshader.mod.core.SafeModeController;
+import com.rteasecshader.mod.material.TextureMaterialManager;
 import com.rteasecshader.mod.render.GlStateGuard;
 import com.rteasecshader.mod.shader.ShaderManager;
 import com.rteasecshader.mod.shader.ShaderProgram;
@@ -15,20 +16,27 @@ import net.minecraftforge.client.IRenderHandler;
 import org.lwjgl.opengl.GL11;
 
 /**
- * Custom Forge IRenderHandler for smooth sky gradients, stars, sun/moon glow, and layered clouds.
- * Automatically bypassed/detached when Safe Mode is active.
+ * Custom Forge IRenderHandler rendering Rayleigh/Mie sky atmosphere, stars, Milky Way dust,
+ * optical solar corona, and multi-layer volumetric cumulus + cirrus clouds powered by cloud_noise_tile.png.
  */
 public final class SkyCloudRenderer extends IRenderHandler {
 
     private final ShaderManager shaderManager;
     private final LightingEngine lightingEngine;
+    private final TextureMaterialManager textureMaterialManager;
     private final GlStateGuard glStateGuard = new GlStateGuard();
     private final boolean cloudPassOnly;
     private float timeSeconds = 0.0f;
 
-    public SkyCloudRenderer(ShaderManager shaderManager, LightingEngine lightingEngine, boolean cloudPassOnly) {
+    public SkyCloudRenderer(
+            ShaderManager shaderManager,
+            LightingEngine lightingEngine,
+            TextureMaterialManager textureMaterialManager,
+            boolean cloudPassOnly
+    ) {
         this.shaderManager = shaderManager;
         this.lightingEngine = lightingEngine;
+        this.textureMaterialManager = textureMaterialManager;
         this.cloudPassOnly = cloudPassOnly;
     }
 
@@ -41,7 +49,7 @@ public final class SkyCloudRenderer extends IRenderHandler {
         if (!ShaderConfig.modEnabled || SafeModeController.isSafeModeActive() || world == null || mc.thePlayer == null) {
             return;
         }
-        // Vanilla blocky cloud pass is replaced cleanly by the animated multi-layer clouds inside the sky dome pass
+        // Vanilla blocky clouds are suppressed cleanly in favor of volumetric clouds inside the sky pass
         if (cloudPassOnly) {
             return;
         }
@@ -57,14 +65,19 @@ public final class SkyCloudRenderer extends IRenderHandler {
         glStateGuard.beginPass();
         try {
             GlStateManager.disableLighting();
-            GlStateManager.disableTexture2D();
+            GlStateManager.enableTexture2D();
             GlStateManager.disableFog();
             GlStateManager.depthMask(false);
             GlStateManager.disableBlend();
             GlStateManager.disableDepth();
             GlStateManager.disableCull();
 
+            if (textureMaterialManager != null) {
+                textureMaterialManager.bindOnUnit(0, TextureMaterialManager.CLOUD_NOISE_TILE, true);
+            }
+
             program.bind();
+            program.uniforms().setInt("uCloudNoiseTex", 0);
             program.uniforms().setVec3("uSunDir", lightingEngine.getSunX(), lightingEngine.getSunY(), lightingEngine.getSunZ());
             program.uniforms().setVec3("uZenithColor", lightingEngine.getZenithR(), lightingEngine.getZenithG(), lightingEngine.getZenithB());
             program.uniforms().setVec3("uHorizonColor", lightingEngine.getHorizonR(), lightingEngine.getHorizonG(), lightingEngine.getHorizonB());
@@ -74,7 +87,6 @@ public final class SkyCloudRenderer extends IRenderHandler {
             program.uniforms().setFloat("uNightFactor", lightingEngine.getNightFactor());
             program.uniforms().setFloat("uCloudDensity", ShaderConfig.cloudsDensity);
             program.uniforms().setFloat("uCloudSpeed", ShaderConfig.cloudsSpeed);
-            program.uniforms().setFloat("uCloudMode", 0.0f);
 
             drawSkyBox(8.0);
 

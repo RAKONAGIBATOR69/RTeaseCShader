@@ -28,7 +28,7 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import org.lwjgl.opengl.GL11;
 
 /**
- * Central coordinator of all RTeaseCShader render passes, effect subsystems, and GL state safety.
+ * Central coordinator of all RTeaseCShader render passes, voxel/entity shadow engine, and GL state safety.
  */
 public final class RenderEngine {
 
@@ -47,6 +47,7 @@ public final class RenderEngine {
     private final PostProcessPass postProcessPass;
 
     private float elapsedSeconds = 0.0f;
+    private float lastPartialTicks = 1.0f;
     private long lastFrameNano = 0L;
 
     public RenderEngine(ShaderManager shaderManager, TextureMaterialManager textureMaterialManager) {
@@ -56,12 +57,12 @@ public final class RenderEngine {
         this.glStateGuard = new GlStateGuard();
 
         this.lightingEngine = new LightingEngine();
-        this.skyRenderer = new SkyCloudRenderer(shaderManager, lightingEngine, false);
-        this.cloudRenderer = new SkyCloudRenderer(shaderManager, lightingEngine, true);
+        this.skyRenderer = new SkyCloudRenderer(shaderManager, lightingEngine, textureMaterialManager, false);
+        this.cloudRenderer = new SkyCloudRenderer(shaderManager, lightingEngine, textureMaterialManager, true);
         this.waterRenderer = new WaterRenderer(shaderManager, lightingEngine, textureMaterialManager);
         this.foliageWindController = new FoliageWindController(shaderManager, lightingEngine);
         this.shadowMapPass = new ShadowMapPass(shaderManager, framebufferPool, lightingEngine);
-        this.particleRenderer = new AtmosphereParticleRenderer(lightingEngine);
+        this.particleRenderer = new AtmosphereParticleRenderer(lightingEngine, textureMaterialManager);
         this.postProcessPass = new PostProcessPass(shaderManager);
     }
 
@@ -80,14 +81,15 @@ public final class RenderEngine {
             }
         }
         lastFrameNano = now;
+        lastPartialTicks = event.renderTickTime;
 
         skyRenderer.updateTime(elapsedSeconds);
         cloudRenderer.updateTime(elapsedSeconds);
 
-        // Keep Overworld IRenderHandler synchronized with SafeMode / ModEnabled toggle without restart.
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.theWorld != null) {
             syncWorldSkyHooks(mc.theWorld);
+            shadowMapPass.updateFrame(mc, mc.theWorld, lastPartialTicks);
         }
     }
 
@@ -132,21 +134,21 @@ public final class RenderEngine {
             return;
         }
 
+        lastPartialTicks = event.partialTicks;
         WorldClient world = mc.theWorld;
         glStateGuard.beginPass();
         try {
             lightingEngine.updateFramePalette(world, event.partialTicks);
             lightingEngine.captureScreenLightPosition();
 
-            // 1. Batched atmospheric weather/dust particles
+            // 1. Batched glowing billboarded atmospheric particles (pollen, fireflies, rain, snow)
             particleRenderer.render(mc, world, event.partialTicks, elapsedSeconds);
 
-            // 2. Screen-space sun/moon shafts & optional post-processing (when FBOs are supported)
+            // 2. Single merged pass: IGN god rays + solar glare + 5-tap bloom + ACES filmic grade
             if (CompatibilityProbe.isFramebufferSupported()) {
                 Framebuffer scratchFbo = framebufferPool.getOrCreatePostBuffer(mc);
                 float rain = world.getRainStrength(event.partialTicks);
-                lightingEngine.renderLightShafts(mc, shaderManager, scratchFbo, rain);
-                postProcessPass.apply(mc, scratchFbo, elapsedSeconds);
+                postProcessPass.apply(mc, scratchFbo, lightingEngine, rain, elapsedSeconds);
             }
         } catch (Throwable t) {
             RTeaseCShaderMod.LOGGER.error("RenderEngine effect pass failed; activating Safe Mode.", t);
@@ -161,6 +163,7 @@ public final class RenderEngine {
     public void onWorldUnload(WorldEvent.Unload event) {
         if (event.world != null && event.world.isRemote) {
             framebufferPool.disposeAll();
+            shadowMapPass.dispose();
             if (textureMaterialManager != null) {
                 textureMaterialManager.resetCache();
             }
@@ -199,4 +202,5 @@ public final class RenderEngine {
     public FoliageWindController getFoliageWindController() { return foliageWindController; }
     public ShadowMapPass getShadowMapPass() { return shadowMapPass; }
     public float getElapsedSeconds() { return elapsedSeconds; }
+    public float getLastPartialTicks() { return lastPartialTicks; }
 }
